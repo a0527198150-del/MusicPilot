@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """מריץ את ה-APK המוכן על אמולטור ולוחץ על המסך כמו משתמש.
 דורש אמולטור מסוג default (כדי שאפשר יהיה לכתוב הגדרות התחלה) ו-ffmpeg.
-שימוש: device-test.py <apk>"""
+שימוש: device-test.py <apk> [גרסה קודמת, לבדיקת התקנה מעליה]"""
 import math, os, random, re, struct, subprocess, sys, tempfile, time, wave
 import xml.etree.ElementTree as ET
 
@@ -68,6 +68,12 @@ def same(a, b, what):
     if a != b: raise AssertionError("%s: %r במקום %r" % (what, a, b))
 
 
+def center(b): return "input tap %d %d" % ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+
+
+def version(): return re.search(r"versionName=(\S+)", sh("dumpsys package " + PKG)).group(1)
+
+
 def step(name, f):
     t = time.time()
     try: f(); print("✓ %s (%.0f שניות)" % (name, time.time() - t), flush=True)
@@ -103,6 +109,7 @@ def ff(src, dst, *a, **tags):
 api = int(sh("getprop ro.build.version.sdk"))
 print("אנדרואיד %s, API %d" % (sh("getprop ro.build.version.release").strip(), api))
 adb("root"); time.sleep(3); adb("wait-for-device")
+if api < 23: sys.exit("הבדיקה מתאימה לאנדרואיד 6 ומעלה")
 
 tmp = tempfile.mkdtemp()
 for i in (1, 2): tune("%s/%d.wav" % (tmp, i), i, 96)
@@ -119,22 +126,35 @@ ff(tmp + "/2.wav", tmp + "/else.mp3", "-b:a", "128k")
 for a, b in (("hi.flac", "one.flac"), ("mid.m4a", "two.m4a"), ("low.mp3", "three.mp3"), ("else.mp3", "four.mp3")): adb("push", tmp + "/" + a, D + "/" + b)
 
 sh("logcat -c", check=False)
-print(adb("install", "-r", APK).strip().splitlines()[-1])
+adb("uninstall", PKG, check=False)
+print("התקנה נקייה:", adb("install", APK).strip().splitlines()[-1], version())
 
 
 def welcome():
-    if api < 23: return
     launch(); tap("לפתיחת ההרשאה"); time.sleep(2)
     top = " | ".join(a[0] for a in nodes())
     assert "MusicPilot" in top, top
-    sh("input keyevent 4")
+    if api < 30: tap("Allow")  # שני החלונות של אנדרואיד 6 הם חלון אחד לקבוצת האחסון
+    else:
+        tap("Allow access to manage all files"); sh("input keyevent 4")
+    see("נשאר לבחור 3 תיקיות")
+
+
+def folders():
+    """הפעלה ראשונה אמיתית: בחירת שלוש התיקיות במסך, בלי הגדרות מוכנות."""
+    tap("נשאר לבחור 3 תיקיות")
+    for row, d in (("התיקייה המבולגנת", "mess"), ("תיקיית הזמרים", "singers"), ("לזמרים שאין להם תיקייה", "other")):
+        tap(row)
+        for _ in range(4):
+            see("בחירה: "); l = [t for t, _ in nodes()]
+            if d in l: break
+            tap("Music" if "Music" in l else "תיקייה אחת למעלה")
+        tap(d); tap("בחירה: " + d); see("הסריקה מציגה")
+    tap("סריקה"); see("לתיקיית אברהם פריד")
+    launch(); see("3 שירים בתיקייה המבולגנת")
 
 
 def grant():
-    if api >= 30: sh("appops set %s MANAGE_EXTERNAL_STORAGE allow" % PKG)
-    elif api >= 23:
-        for p in ("READ", "WRITE"): sh("pm grant %s android.permission.%s_EXTERNAL_STORAGE" % (PKG, p))
-    launch(); see("סידור לזמרים")
     # תיקיות התחלה
     sh("am force-stop " + PKG)
     root = "/storage/emulated/0/Music"
@@ -167,6 +187,33 @@ def tags():
     adb("pull", M + "/ישי ריבו - לב.m4a", tmp + "/t.m4a")
     subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", tmp + "/t.m4a", "-f", "null", "-"], check=True)
     tap("החזרה"); see("הוחזר"); assert "track 2.m4a" in names(M), names(M)
+
+
+def fresh():
+    for n in ("א", "ב", "ג"): adb("push", tmp + "/c.mp3", O + "/קובי ברומר - %s.mp3" % n)
+    launch(); tap("זמרים חדשים"); tap("סריקה"); see("3 שירים")
+    l = nodes()
+    if find(l, "לא נבחרו זמרים"):  # תיבת הסימון נושאת את אותו שם כמו השורה, והיא הקטנה ביניהם
+        sh(center(min((b for t, b in l if t == "קובי ברומר"), key=lambda b: (b[2] - b[0]) * (b[3] - b[1])))); time.sleep(1)
+    tap("פתיחת תיקייה והעברה"); see("3 שירים במקום החדש")
+    same(len(names(S + "/קובי ברומר")), 3, "תיקייה חדשה"); same(names(O), [], "כללית")
+    tap("החזרה"); see("הוחזר: 3 שירים"); same(len(names(O)), 3, "אחרי החזרה")
+    assert "קובי ברומר" not in names(S), "התיקייה החדשה נשארה"
+    sh("rm -f %s/*" % O)
+
+
+def over():
+    """מתקין את הגרסה הקודמת, עובד בה, ומתקין מעליה: ההגדרות, ההיסטוריה וההרשאה נשמרות."""
+    old = sys.argv[2]
+    adb("uninstall", PKG); adb("install", old); a = version()
+    launch(); welcome(); folders()
+    launch(); tap("סידור לזמרים"); tap("סריקה"); tap("העברת"); see("3 שירים במקום החדש")
+    r = adb("install", "-r", APK); assert "Success" in r, r
+    print("  %s ומעליה %s" % (a, version())); assert a != version()
+    launch(); see("סידור לזמרים")
+    assert not find(nodes(), "נשאר לבחור"), "ההגדרות אבדו"
+    tap("היסטוריה וביטול"); tap("החזרה"); tap("להחזיר"); see("הוחזר")
+    same(len(names(M)), 3, "החזרה של פעולה מהגרסה הקודמת")
 
 
 def dup():
@@ -231,7 +278,8 @@ def quiet():
     assert "ANR in " + PKG not in log, "האפליקציה לא הגיבה"
 
 
-for n, f in (("מסך ההרשאה נפתח", welcome), ("הרשאה ותיקיות", grant), ("סידור לזמרים והחזרה", sort), ("שמות ותגיות והחזרה", tags),
-             ("כפילויות לפי צליל והחזרה", dup), ("סימון, נגינה, החלקה ומחיקה", mark), ("בלי קריסות", quiet)): step(n, f)
+for n, f in (("פתיחה ראשונה ומתן ההרשאה", welcome), ("בחירת התיקיות במסך", folders), ("הגדרות לבדיקה", grant), ("סידור לזמרים והחזרה", sort), ("שמות ותגיות והחזרה", tags),
+             ("זמרים חדשים והחזרה", fresh), ("כפילויות לפי צליל והחזרה", dup), ("סימון, נגינה, החלקה ומחיקה", mark), ("התקנה מעל הגרסה הקודמת", over), ("בלי קריסות", quiet)):
+    if f is not over or len(sys.argv) > 2: step(n, f)
 print("זיכרון:", " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+(\d+)", sh("dumpsys meminfo " + PKG, check=False))[:1]), "KB")
 sys.exit(1 if bad else 0)

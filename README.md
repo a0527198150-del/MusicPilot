@@ -29,6 +29,7 @@
 ## בנייה
 
 - **GitHub:** כל דחיפה ל-`main` בונה APK. הוא מחכה ב-Actions, בריצה האחרונה, תחת Artifacts.
+- **הגרסה למשתמשים:** חתומה במפתח הקבוע, מחוץ ל-GitHub (`SIGNING.md`). ה-APK מ-Artifacts חתום במפתח זמני ומיועד לבדיקות.
 - **מחשב:** `gradlew assembleRelease` (JDK 17 ומעלה ו-Android SDK 36).
 - **חתימה:** `SIGNING.md`.
 
@@ -36,6 +37,7 @@
 
 - `gradlew testReleaseUnitTest --tests "com.musicpilot.app.core.*"`: המנוע, מול קובצי שמע אמיתיים קטנים.
 - `gradlew testDebugUnitTest --tests "com.musicpilot.app.ui.*"`: המסכים, על מסגרת אנדרואיד של Robolectric, מול תיקיות אמיתיות.
+- `tools/device-test.py`: ה-APK המוכן על אמולטור, אנדרואיד 13 ו-6, מההתקנה ועד כל אחד מחמשת הכלים.
 
 ## מגבלות ידועות
 
