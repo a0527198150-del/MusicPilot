@@ -19,7 +19,7 @@ android {
         if (keyFile != null) create("release") {
             storeFile = file(keyFile)
             storePassword = System.getenv("MP_KEYSTORE_PASSWORD")
-            keyAlias = "musicpilot"
+            keyAlias = System.getenv("MP_KEY_ALIAS") ?: "musicpilot"
             keyPassword = System.getenv("MP_KEYSTORE_PASSWORD")
         }
     }

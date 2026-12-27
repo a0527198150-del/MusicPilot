@@ -39,6 +39,7 @@ jobs:
             printf '%s' "$KEY" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/musicpilot.jks"
             echo "MP_KEYSTORE=$RUNNER_TEMP/musicpilot.jks" >> "$GITHUB_ENV"
             echo "MP_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+            echo "MP_KEY_ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/musicpilot.jks" -storepass:env PASS | grep PrivateKeyEntry | head -1 | cut -d, -f1)" >> "$GITHUB_ENV"
             echo "SIGNED=קבוע" >> "$GITHUB_ENV"
           else
             echo "SIGNED=זמני" >> "$GITHUB_ENV"
