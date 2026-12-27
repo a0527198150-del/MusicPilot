@@ -179,19 +179,46 @@ def dup():
 
 
 def playing():
-    a = sh("dumpsys audio", check=False)
-    return [l.strip() for l in a.splitlines() if "AudioPlaybackConfiguration" in l and "state:started" in l]
+    """האם המערכת מדווחת שהאפליקציה משמיעה עכשיו (מאנדרואיד 8)."""
+    if api < 26: return True
+    return any("AudioPlaybackConfiguration" in l and "state:started" in l for l in sh("dumpsys audio", check=False).splitlines())
+
+
+def auto(on):
+    """השמעה אוטומטית. בזמן נגינה השעון זז ו-uiautomator לא מצליח לקרוא את המסך, ולכן רוב הבדיקה רצה בלעדיה."""
+    sh("am force-stop " + PKG)
+    f, l = "/data/data/%s/shared_prefs/settings.xml" % PKG, tmp + "/s.xml"
+    own = sh("ls -l " + f).split()
+    own = [w for w in own if re.match(r"u\d+_a\d+$", w)][0]
+    adb("pull", f, l)
+    x = re.sub(r'\s*<boolean name="mark_auto"[^>]*/>', "", open(l, encoding="utf-8").read())
+    open(l, "w", encoding="utf-8").write(x.replace("</map>", '<boolean name="mark_auto" value="%s" /></map>' % str(on).lower()))
+    adb("push", l, f); sh("chown %s:%s %s; chmod 660 %s; restorecon %s" % (own, own, f, f, f))
+
+
+def at():
+    t = see(" / 1:3")[0].split(" / ")[0].split(":")
+    return int(t[0]) * 60 + int(t[1])
 
 
 def mark():
-    launch(); tap("סימון ומחיקה"); tap("התחלה", scroll=True); tap("אישור"); see("1 מתוך 4"); time.sleep(2)
-    a = [l[0] for l in nodes() if re.match(r"\d+:\d\d / ", l[0])]; time.sleep(3)
-    b = [l[0] for l in nodes() if re.match(r"\d+:\d\d / ", l[0])]
-    assert a and a != b, "הזמן לא מתקדם: %s %s" % (a, b)
-    print("  נגינה: %s ואחר כך %s" % (a, b))
-    if api >= 26: assert playing(), "אין נגינה פעילה במערכת"
+    auto(False); launch(); tap("סימון ומחיקה"); tap("התחלה", scroll=True); tap("אישור"); see("1 מתוך 4")
+    b = see("השמעה")[1]
+    play = "input tap %d %d" % ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+    same(at(), 0, "לפני נגינה")
+    sh(play); time.sleep(5); on = playing(); sh(play); time.sleep(1)
+    t = at()
+    assert on and 3 <= t <= 9, "נגינה: %s, אחרי 5 שניות השעון ב-%d" % (on, t)
+    assert api < 26 or not playing(), "ההשהיה לא עצרה"
+    print("  השמעה של 5 שניות: השעון ב-%d, ואחרי השהיה יש שקט" % t)
     tap("להשאיר"); see("2 מתוך 4")
     sh("input swipe 90 330 420 330 180"); see("3 מתוך 4")
+    # השמעה אוטומטית מהשנייה ה-30, אחרי יציאה וחזרה
+    auto(True); launch(); tap("סימון ומחיקה"); tap("המשך מהמקום שבו נעצר"); time.sleep(4)
+    on = playing(); sh(play); time.sleep(1); see("3 מתוך 4"); t = at()
+    assert on and 30 <= t <= 50, "השמעה אוטומטית: %s, השעון ב-%d" % (on, t)
+    print("  השמעה אוטומטית מתחילה מאוחר יותר בשיר: השעון ב-%d" % t)
+    auto(False); launch(); tap("סימון ומחיקה"); tap("המשך מהמקום שבו נעצר"); see("3 מתוך 4")
     tap("להשאיר"); see("4 מתוך 4"); tap("סיום ומחיקה")
     tap("מחיקת מסומנים: שיר אחד"); see("בסל"); same(len(names(D)), 3, "אחרי מחיקה")
     tap("החזרה"); see("הוחזר"); same(len(names(D)), 4, "אחרי החזרה")
