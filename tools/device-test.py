@@ -145,10 +145,12 @@ def folders():
     tap("נשאר לבחור 3 תיקיות")
     for row, d in (("התיקייה המבולגנת", "mess"), ("תיקיית הזמרים", "singers"), ("לזמרים שאין להם תיקייה", "other")):
         tap(row)
-        for _ in range(4):
+        for _ in range(8):
             see("בחירה: "); l = [t for t, _ in nodes()]
             if d in l: break
-            tap("Music" if "Music" in l else "תיקייה אחת למעלה")
+            if "Music" in l: tap("Music")
+            elif "תיקייה אחת למעלה" in l: tap("תיקייה אחת למעלה")
+            else: sh("input swipe 240 600 240 330 400"); time.sleep(1)
         tap(d); tap("בחירה: " + d); see("הסריקה מציגה")
     tap("סריקה"); see("לתיקיית אברהם פריד")
     launch(); see("3 שירים בתיקייה המבולגנת")
