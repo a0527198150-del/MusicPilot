@@ -208,7 +208,7 @@ def mark():
     same(at(), 0, "לפני נגינה")
     sh(play); time.sleep(5); on = playing(); sh(play); time.sleep(1)
     t = at()
-    assert on and 3 <= t <= 9, "נגינה: %s, אחרי 5 שניות השעון ב-%d" % (on, t)
+    assert on and 33 <= t <= 40, "נגינה: %s, אחרי 5 שניות השעון ב-%d" % (on, t)
     assert api < 26 or not playing(), "ההשהיה לא עצרה"
     print("  השמעה של 5 שניות: השעון ב-%d, ואחרי השהיה יש שקט" % t)
     tap("להשאיר"); see("2 מתוך 4")

@@ -384,6 +384,27 @@ public class UiFlowTest {
         see("אין שירים למחיקה");
     }
 
+    /** בלי השמעה אוטומטית, וגם אחרי יציאה מהאפליקציה, אין נגן טעון, והכפתור צריך להתחיל אותו. */
+    @Test public void playButtonStartsWhenNothingIsLoaded() throws Exception {
+        org.robolectric.shadows.ShadowMediaPlayer.setMediaInfoProvider(d -> new org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(90000, 0));
+        File one = song(mess, "1.mp3", null, null);
+        song(mess, "2.mp3", null, null);
+        App.get().prefs.set("mark_auto", false);
+        launch();
+        tap("סימון ומחיקה"); tap("התחלה"); tap("אישור");
+        assertFalse(Preview.playing());
+        tap("השמעה");
+        assertTrue(Preview.playing(one));
+        tap("עצירה");
+        assertFalse(Preview.playing());
+        tap("השמעה");
+        Preview.stop(); // כמו ביציאה מהאפליקציה
+        idle();
+        tap("השמעה");
+        assertTrue(Preview.playing(one));
+        Preview.stop();
+    }
+
     @Test public void duplicatesFlow() throws Exception {
         song(mess, "אברהם פריד - אבא.mp3", null, null);
         song(mess, "aba (1).mp3", "אברהם פריד", "אבא");

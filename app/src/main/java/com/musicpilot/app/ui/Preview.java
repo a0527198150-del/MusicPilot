@@ -114,7 +114,10 @@ public final class Preview {
         }
     }
 
-    static void toggle(File f) { if (f.equals(file) && now != null) toggle(); else play(f, 0); }
+    static void toggle(File f) { toggle(f, 0); }
+
+    /** @param from מאיפה להתחיל אם השיר עוד לא טעון, למשל אחרי יציאה מהאפליקציה וחזרה */
+    static void toggle(File f, int from) { if (f.equals(file) && now != null) toggle(); else play(f, from); }
 
     static void toggle() {
         if (now == null || preparing) return;

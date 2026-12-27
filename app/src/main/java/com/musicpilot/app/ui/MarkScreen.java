@@ -157,7 +157,9 @@ final class MarkScreen extends Screen {
         t.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // סרגל זמן לא מתהפך
         t.setPadding(U.dp(12), 0, U.dp(12), 0);
         play = null;
-        final ImageView pl = U.iconButton(a, R.drawable.ic_pause, R.string.pause, click(new Runnable() { @Override public void run() { Preview.toggle(); } }));
+        final ImageView pl = U.iconButton(a, R.drawable.ic_play, R.string.play, click(new Runnable() { @Override public void run() {
+            if (song != null) Preview.toggle(song.file, seek.getProgress() > 0 ? seek.getProgress() : startAt(song));
+        } }));
         pl.setBackground(U.press(U.box(U.surface2, 24), 24));
         t.addView(pl);
         seek = new SeekBar(a);
@@ -253,7 +255,7 @@ final class MarkScreen extends Screen {
         song = TagIO.read(m.now());
         show();
         if (!Work.inline) {
-            if (prefs.on("mark_auto", true)) Preview.play(song.file, startAt(song));
+            if (prefs.on("mark_auto", true)) Preview.play(song.file, startAt(song)); else Preview.stop(); // שהשיר הקודם לא ימשיך מתחת לכרטיס החדש
             File n = m.pos + 1 < m.files.size() ? m.files.get(m.pos + 1) : null;
             Preview.ahead(n, n == null ? 0 : startAt(TagIO.read(n)));
         }
