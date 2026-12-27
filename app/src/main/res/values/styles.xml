@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- צבע הפתיחה עד שהמסך הראשון מצויר; שאר הצבעים נקבעים ב-U.java -->
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash</item>
+        <item name="android:colorAccent">#2B86A6</item>
+        <item name="android:windowContentTransitions">false</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <color name="splash">#0F2B40</color>
+</resources>

@@ -1,0 +1,16 @@
+# מפתחות חתימה לעולם לא נכנסים למאגר
+*.jks
+*.keystore
+*.p12
+*.b64
+key/
+secrets*.txt
+keystore.properties
+
+.gradle/
+build/
+shots/
+local.properties
+.idea/
+*.iml
+.DS_Store
