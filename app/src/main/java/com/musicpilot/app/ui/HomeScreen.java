@@ -107,7 +107,8 @@ public final class HomeScreen extends Screen {
                 try { for (Ops.Op o : App.get().ops().trashed()) { z += o.size; k++; } } catch (IOException e) { /* הסל יוצג ריק */ }
                 final long size = z;
                 final int items = k;
-                w.post(new Runnable() {
+                // לא View.post: עד אנדרואיד 6 הוא הולך לאיבוד כשהוא נקרא מתהליכון רקע לפני שהמסך מוצג
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
                     @Override public void run() {
                         if (n > 0) w.setText(s(R.string.waiting, U.songs(a, n)));
                         if (items > 0) b.setText(s(R.string.trash_n, U.size(a, size)));

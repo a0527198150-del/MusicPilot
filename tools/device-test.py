@@ -61,7 +61,7 @@ def tap(t, wait=30, scroll=False):
     time.sleep(1)
 
 
-def names(d): return sorted(x for x in sh("ls -1 '%s'" % d, check=False).splitlines() if x and "No such" not in x)
+def names(d): return sorted(x for x in sh("ls '%s' | cat" % d, check=False).splitlines() if x and "No such" not in x)
 
 
 def same(a, b, what):
@@ -161,7 +161,7 @@ def sort():
 
 
 def tags():
-    launch(); tap("שמות ותגיות"); tap("סריקה"); tap("תיקון"); see("אחרי תיקון")
+    launch(); tap("שמות ותגיות"); tap("סריקה"); tap("תיקון 3 שירים"); see("אחרי תיקון")
     n = names(M)
     assert "ישי ריבו - לב.m4a" in n, n
     adb("pull", M + "/ישי ריבו - לב.m4a", tmp + "/t.m4a")
@@ -185,13 +185,12 @@ def playing():
 
 def mark():
     launch(); tap("סימון ומחיקה"); tap("התחלה", scroll=True); tap("אישור"); see("1 מתוך 4"); time.sleep(2)
-    a = [l[0] for l in nodes() if re.match(r"\d+:\d\d$", l[0])]; time.sleep(3)
-    b = [l[0] for l in nodes() if re.match(r"\d+:\d\d$", l[0])]
+    a = [l[0] for l in nodes() if re.match(r"\d+:\d\d / ", l[0])]; time.sleep(3)
+    b = [l[0] for l in nodes() if re.match(r"\d+:\d\d / ", l[0])]
     assert a and a != b, "הזמן לא מתקדם: %s %s" % (a, b)
     print("  נגינה: %s ואחר כך %s" % (a, b))
     if api >= 26: assert playing(), "אין נגינה פעילה במערכת"
     tap("להשאיר"); see("2 מתוך 4")
-    b = see("2 מתוך 4")[1]
     sh("input swipe 90 330 420 330 180"); see("3 מתוך 4")
     tap("להשאיר"); see("4 מתוך 4"); tap("סיום ומחיקה")
     tap("מחיקת מסומנים: שיר אחד"); see("בסל"); same(len(names(D)), 3, "אחרי מחיקה")
